@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rysk kägel – protokoll</title>
+<meta name="claude:search" content="Protokollapp för biljardspelet rysk kägel på hålbiljard. Lägg till spelare, välj ordning och slutpoäng, och för in varje serie med poängknappar, ångra poäng, minus fem och HADES. Visas på ett grönt biljardbord med käglorna uppställda i bakgrunden. Liknar en poängtavla eller ett scoreboard för biljard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--felt:light-dark(#0f6b45,#0a3d29);--felt2:light-dark(#0b5536,#072c1d);--wood:light-dark(#6b3518,#3b1d0d);--ink:#f3f1e8;--muted:#cfe3d6;--brass:#f0bd4f;--red:#d22b2b;--card:rgba(0,0,0,.28);--line:rgba(255,255,255,.18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--wood)}
+body{margin:0;color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;min-height:100vh;background:radial-gradient(ellipse at 50% 40%,var(--felt),var(--felt2) 80%);border:10px solid var(--wood);border-radius:4px}
+#bg{position:fixed;inset:10px;z-index:0;pointer-events:none;opacity:.22;display:flex;justify-content:center;align-items:center}
+#bg svg{height:96%;max-width:96%}
+main{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:16px 14px 40px}
+h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:6px 0 2px;letter-spacing:.5px}
+h1 span{color:var(--brass)}
+h2{font:600 22px/1.1 "Barlow Condensed",sans-serif;margin:22px 0 8px;color:var(--brass)}
+.sub:empty{display:none}
+.sub{color:var(--muted);margin:0 0 10px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;backdrop-filter:blur(2px)}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.1);padding:0 14px;cursor:pointer;font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.4;cursor:default}
+input[type=text],input[type=number]{font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.3);padding:0 12px;width:100%}
+.row{display:flex;gap:8px;align-items:center}
+.row>input{flex:1}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.list li:last-child{border-bottom:0}
+.list label{flex:1;display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-size:18px}
+.list input[type=checkbox]{width:24px;height:24px;accent-color:var(--brass)}
+.ico{width:44px;padding:0;font-size:18px}
+.num{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--brass);color:#2a1a05;font-weight:700;flex:none}
+.primary{background:var(--brass);color:#2a1a05;border-color:transparent;font-size:18px;width:100%;min-height:52px}
+.danger{background:var(--red);border-color:transparent;color:#fff}
+.ghost{background:transparent}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px 6px;text-align:right}
+th:nth-child(2),td:nth-child(2){text-align:left;white-space:nowrap}
+th:first-child,td:first-child{text-align:center;width:3.2em;color:var(--muted)}
+th{font:600 14px "Barlow Condensed",sans-serif;color:var(--muted);border-bottom:1px solid var(--line)}
+td{font:600 22px "Barlow Condensed",sans-serif;border-bottom:1px solid var(--line)}
+tr.cur td{color:var(--brass);font-size:28px;font-weight:700}
+tr.cur{background:rgba(240,189,79,.12)}
+td:last-child{font-size:13px}
+tr.cur td:last-child{font-size:14px}
+tr td.pos{color:#7ef0a2}
+tr td.neg{color:#ff8a8a}
+tr.cur td:nth-child(2)::before{content:"● ";color:var(--red)}
+tr.done td:last-child{color:#8ff0b0}
+.neg{color:#ff9b9b}
+.target{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;font-family:"Barlow Condensed",sans-serif;font-size:18px;color:var(--muted)}
+.target b{font-size:24px;color:var(--ink)}
+.turn{margin-top:14px}
+.who{font:700 30px/1 "Barlow Condensed",sans-serif;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.who small{font:500 16px Barlow,sans-serif;color:var(--muted)}
+.series{min-height:58px;margin:10px 0;padding:8px 12px;border-radius:10px;background:rgba(0,0,0,.35);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.series .expr{color:var(--muted);font-size:16px;overflow-wrap:anywhere}
+.series .sum{font:700 38px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.pads{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.pads button{min-height:0;width:100%;font:700 26px "Barlow Condensed",sans-serif;border-radius:50%;aspect-ratio:1;padding:0;background:radial-gradient(circle at 35% 30%,#fff,#e6e1cf 55%,#b9b29a);color:#1d1a12;border:0;box-shadow:0 3px 6px rgba(0,0,0,.4)}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.acts .wide{grid-column:1/-1}
+.hades{font:700 20px/1.1 "Barlow Condensed",sans-serif;letter-spacing:1px;padding:4px 8px}
+.m5{font:700 22px "Barlow Condensed",sans-serif;background:#8a5a14;border-color:transparent}
+.hint{font-size:13px;color:var(--muted);margin:8px 0 0}
+.log{font-size:15px}
+.log li{justify-content:space-between}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.15);margin-left:6px}
+.tag.h{background:var(--red)}
+.win{text-align:center;padding:18px 12px;margin-top:14px;background:linear-gradient(180deg,rgba(240,189,79,.3),rgba(0,0,0,.25));border-color:var(--brass)}
+.win h2{margin:0 0 6px;font-size:30px}
+dialog{border:1px solid var(--brass);border-radius:16px;background:#123d2b;color:var(--ink);max-width:min(92vw,420px);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog p{margin:0 0 14px;font-size:18px}
+dialog .big{font:700 40px/1 "Barlow Condensed",sans-serif;display:block;margin:8px 0}
+.hide{display:none!important}
+.fixbtn{width:100%;margin-top:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:40px}
+.chips button[aria-pressed=true]{background:var(--brass);color:#2a1a05}
+#fix .pads button{font-size:22px}
+.foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="bg" aria-hidden="true">
+<svg viewBox="0 0 220 400">
+ <rect x="4" y="4" width="212" height="392" rx="14" fill="#5a2c12"/>
+ <rect x="18" y="18" width="184" height="364" rx="4" fill="#0f7a4e"/>
+ <g fill="#050505"><circle cx="20" cy="20" r="9"/><circle cx="200" cy="20" r="9"/><circle cx="18" cy="200" r="8"/><circle cx="202" cy="200" r="8"/><circle cx="20" cy="380" r="9"/><circle cx="200" cy="380" r="9"/></g>
+ <g stroke="#fff" stroke-opacity=".5" stroke-width=".8"><line x1="18" y1="109" x2="202" y2="109"/><line x1="18" y1="291" x2="202" y2="291"/></g>
+ <g fill="#fff" stroke="#222" stroke-width=".6">
+  <circle cx="110" cy="200" r="4"/><circle cx="110" cy="186" r="4"/><circle cx="110" cy="214" r="4"/><circle cx="96" cy="200" r="4"/><circle cx="124" cy="200" r="4"/>
+  <circle cx="110" cy="109" r="4.5" fill="#e33"/><circle cx="110" cy="291" r="4.5" fill="#e33"/>
+  <circle cx="110" cy="364" r="4.5" fill="#39f"/>
+ </g>
+ <g fill="#f4f1e4"><circle cx="110" cy="150" r="7"/><circle cx="110" cy="250" r="7"/></g>
+ <circle cx="80" cy="60" r="7" fill="#d22"/>
+</svg>
+</div>
+<main>
+<h1>Rysk <span>kägel</span></h1>
+<p class="sub" id="status"></p>
+
+<section id="setup">
+ <h2>Spelare</h2>
+ <div class="card">
+  <form class="row" id="addForm"><input type="text" id="newName" placeholder="Namn" maxlength="24" autocomplete="off"><button type="submit">Lägg till</button></form>
+  <ul class="list" id="players"></ul>
+  <p class="hint" id="noPlayers">Inga spelare ännu. Lägg till dem ovan, de sparas till nästa gång.</p>
+ </div>
+ <h2>Stötordning</h2>
+ <div class="card">
+  <ul class="list" id="order"></ul>
+  <p class="hint" id="noOrder">Kryssa i 2–10 spelare ovan.</p>
+ </div>
+ <h2>Slutpoäng</h2>
+ <div class="card row"><input type="number" id="target" inputmode="numeric" min="10" step="10" value="300"><button type="button" id="t300" class="ghost">300</button></div>
+ <p></p>
+ <button class="primary" id="start" disabled>Starta partiet</button>
+</section>
+
+<section id="game" class="hide">
+ <div class="card">
+  <div class="target"><span>Slutpoäng <b id="gTarget">300</b></span><span id="round">Omgång 1</span></div>
+  <table><thead><tr><th>Omg</th><th>Spelare</th><th>Poäng</th><th>Återstår</th></tr></thead><tbody id="board"></tbody></table>
+  <button id="fixOpen" class="ghost fixbtn">Korrigera poäng</button>
+ </div>
+
+ <div class="card win hide" id="winBox"><h2 id="winTitle"></h2><div id="winText"></div></div>
+
+ <div class="card turn" id="turnBox">
+  <div class="who"><span id="who"></span><small id="whoInfo"></small></div>
+  <div class="series"><span class="expr" id="expr">Ingen poäng än</span><span class="sum" id="sum">0</span></div>
+  <div class="pads" id="pads"></div>
+  <div class="acts">
+   <button id="back" class="wide">Ångra poäng</button>
+   <button class="m5" id="m5">−5</button>
+   <button class="danger hades" id="hades">Hades</button>
+   <button class="primary wide" id="done">Serien klar</button>
+  </div>
+ </div>
+
+ <h2>Omgångar</h2>
+ <div class="card">
+  <button id="undo" class="ghost" style="width:100%">Ångra senaste omgång</button>
+  <ul class="list log" id="log"></ul>
+ </div>
+ <div class="foot"><button id="endGame" class="ghost">Avsluta parti</button></div>
+</section>
+</main>
+
+<dialog id="fix"><p>Korrigera poäng</p><div class="chips" id="fixWho"></div><div class="series"><span class="expr" id="fixExpr">Slå in rätt poäng</span><span class="sum" id="fixSum">0</span></div><div class="pads" id="fixPads"></div><div class="acts"><button id="fixSign">+/−</button><button id="fixBack">Ångra poäng</button><button id="fixNo" class="ghost">Avbryt</button><button id="fixYes" class="primary">Spara</button></div></dialog>
+<dialog id="dlg"><p id="dlgText"></p><div class="acts"><button id="dlgNo" class="ghost">Tillbaka</button><button id="dlgYes" class="primary">Bekräfta</button></div></dialog>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script>
+/* Firebase-konfiguration */
+const FIREBASE_CONFIG={
+  apiKey:"AIzaSyDjvYY8c3ndLgFJsEHol-q-iH0zfsMo-7w",
+  authDomain:"rysk-k.firebaseapp.com",
+  databaseURL:"https://rysk-k-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId:"rysk-k",
+  storageBucket:"rysk-k.firebasestorage.app",
+  messagingSenderId:"250334175362",
+  appId:"1:250334175362:web:83384ba021089c4e76549b"
+};
+</script>
+<script>
+{
+const KEY='ryskKagel.v1', VALUES=[5,10,25,30,50];
+let S={players:[],sel:[],target:300,game:null};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sgn=n=>n>0?'+'+n:String(n);
+let dbDoc=null, pending=0, queued=null;
+
+function load(){try{const j=localStorage.getItem(KEY);if(j)S=Object.assign(S,JSON.parse(j))}catch(e){}}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  queued=null;
+  if(dbDoc){pending++;dbDoc.set({state:JSON.stringify(S),at:Date.now()}).catch(()=>{}).finally(()=>{pending--})}
+}
+const name=id=>(S.players.find(p=>p.id===id)||{name:'?'}).name;
+
+/* ---------- setup ---------- */
+function renderSetup(){
+  $('players').innerHTML=S.players.map(p=>`<li><label><input type="checkbox" data-sel="${p.id}" ${S.sel.includes(p.id)?'checked':''}>${esc(p.name)}</label><button class="ico ghost" data-del="${p.id}" aria-label="Ta bort ${esc(p.name)}">✕</button></li>`).join('');
+  $('noPlayers').classList.toggle('hide',S.players.length>0);
+  $('order').innerHTML=S.sel.map((id,i)=>`<li><span class="num">${i+1}</span><label>${esc(name(id))}</label><button class="ico" data-up="${i}" ${i?'':'disabled'} aria-label="Flytta upp">▲</button><button class="ico" data-dn="${i}" ${i<S.sel.length-1?'':'disabled'} aria-label="Flytta ner">▼</button></li>`).join('');
+  $('noOrder').classList.toggle('hide',S.sel.length>0);
+  $('target').value=S.target;
+  $('start').disabled=S.sel.length<2||S.sel.length>10;
+  $('start').textContent=S.sel.length>10?'Max 10 spelare':'Starta partiet';
+}
+$('addForm').addEventListener('submit',e=>{e.preventDefault();const n=$('newName').value.trim();if(!n)return;
+  const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);S.players.push({id,name:n});S.sel.push(id);$('newName').value='';save();renderSetup()});
+$('players').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(!d)return;const id=d.dataset.del;
+  ask(`Ta bort ${esc(name(id))} från listan?`,'Ta bort',()=>{S.players=S.players.filter(p=>p.id!==id);S.sel=S.sel.filter(x=>x!==id);save();renderSetup()})});
+$('players').addEventListener('change',e=>{const c=e.target.dataset.sel;if(!c)return;
+  S.sel=e.target.checked?[...S.sel,c]:S.sel.filter(x=>x!==c);save();renderSetup()});
+$('order').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  const i=+(b.dataset.up??b.dataset.dn), j=b.dataset.up!=null?i-1:i+1;[S.sel[i],S.sel[j]]=[S.sel[j],S.sel[i]];save();renderSetup()});
+$('target').addEventListener('change',()=>{S.target=Math.max(1,parseInt($('target').value)||300);save();renderSetup()});
+$('t300').onclick=()=>{S.target=300;save();renderSetup()};
+$('start').onclick=()=>{S.game={order:[...S.sel],target:S.target,turns:[],series:[]};save();render()};
+
+/* ---------- game ---------- */
+const G=()=>S.game;
+function scores(){const s={};G().order.forEach(id=>s[id]=0);G().turns.forEach(t=>s[t.pid]+=t.total);return s}
+const nReal=()=>G().turns.filter(t=>t.kind!=='fix').length;
+const cur=()=>G().order[nReal()%G().order.length];
+const roundNo=()=>Math.floor(nReal()/G().order.length)+1;
+function finished(){const g=G(),n=g.order.length,r=nReal();if(!r||r%n)return false;const s=scores();return g.order.some(id=>s[id]>=g.target)}
+const seriesSum=()=>G().series.reduce((a,b)=>a+b,0);
+
+function renderGame(){
+  const g=G(),s=scores(),over=finished(),c=cur();
+  $('gTarget').textContent=g.target;
+  $('round').textContent=over?`${nReal()/g.order.length} omgångar spelade`:`Omgång ${roundNo()}`;
+  $('board').innerHTML=g.order.map(id=>{const left=g.target-s[id];
+    return `<tr class="${!over&&id===c?'cur':''} ${left<=0?'done':''}"><td>${g.turns.filter(t=>t.pid===id&&t.kind!=='fix').length}</td><td>${esc(name(id))}</td><td class="${s[id]<0?'neg':s[id]>0?'pos':''}">${s[id]}</td><td>${left<=0?'Vinnare':left}</td></tr>`}).join('');
+  $('turnBox').classList.toggle('hide',over);
+  $('winBox').classList.toggle('hide',!over);
+  if(over){const w=g.order.filter(id=>s[id]>=g.target);
+    $('winTitle').textContent=w.length>1?'Delad vinst':'Vinst';
+    $('winText').textContent=w.map(id=>`${name(id)} ${s[id]}`).join(' · ');
+    $('status').textContent='Partiet är slut';
+  }else{
+    const anyIn=g.order.some(id=>s[id]>=g.target);
+    $('status').textContent=anyIn?'Någon har gått i mål, omgången spelas klart':'Partiet pågår';
+    $('who').textContent=name(c);
+    $('done').textContent=name(c)+' tar poängen till banken';
+    $('whoInfo').textContent=`har ${s[c]}, behöver ${Math.max(0,g.target-s[c])}`;
+    const sum=seriesSum();
+    $('expr').textContent=g.series.length?g.series.join(' + '):'Ingen poäng än';
+    $('sum').textContent=sum;
+    $('back').disabled=!g.series.length;
+  }
+  $('undo').disabled=!g.turns.length;
+  let k=0;const rows=g.turns.map(t=>{const r=t.kind==='fix'?null:Math.floor(k++/g.order.length)+1;return{t,r}});
+  $('log').innerHTML=rows.reverse().map(({t,r})=>`<li><span>${esc(name(t.pid))}<span class="tag ${t.kind==='hades'?'h':''}">${t.kind==='hades'?'Hades':t.kind==='m5'?'−5':t.kind==='fix'?'Korrigerad till '+t.set:'Omg '+r}</span></span><b class="${t.total<0?'neg':''}">${sgn(t.total)}</b></li>`).join('');
+}
+$('pads').innerHTML=VALUES.map(v=>`<button data-v="${v}" aria-label="Lägg till ${v} poäng">${v}</button>`).join('');
+$('pads').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;G().series.push(+b.dataset.v);save();renderGame()});
+$('back').onclick=()=>{G().series.pop();save();renderGame()};
+
+function commit(kind){
+  const g=G(),pid=cur(),sum=seriesSum();
+  const total=kind==='hades'?-Math.abs(sum):kind==='m5'?-5:sum;
+  const s=scores()[pid];
+  const what=kind==='hades'?'får Hades, hela serien blir minus':kind==='m5'?'felstöt, serien stryks och blir −5':'tar poängen till banken';
+  ask(`<b>${esc(name(pid))}</b> ${what}<span class="big ${total<0?'neg':''}">${sgn(total)}</span>${s} → ${s+total} poäng`,'Bekräfta',()=>{
+    g.turns.push({pid,shots:[...g.series],kind,total});g.series=[];save();renderGame()});
+}
+$('done').onclick=()=>commit('ok');
+$('m5').onclick=()=>commit('m5');
+$('hades').onclick=()=>commit('hades');
+$('undo').onclick=()=>{const g=G(),t=g.turns[g.turns.length-1];if(!t)return;
+  if(t.kind==='fix'){ask(`Ångra korrigeringen av ${esc(name(t.pid))} (${sgn(t.total)})?`,'Ångra',()=>{g.turns.pop();save();renderGame()});return}
+  ask(`Ångra ${esc(name(t.pid))}s omgång (${sgn(t.total)})? Serien läggs tillbaka så att du kan rätta den.`,'Ångra',()=>{g.turns.pop();g.series=[...t.shots];save();renderGame()})};
+$('endGame').onclick=()=>ask('Avsluta partiet och gå tillbaka till spelarna?','Avsluta',()=>{S.game=null;save();render()});
+
+/* ---------- correction ---------- */
+let F={pid:null,parts:[],neg:false};
+const fixVal=()=>(F.neg?-1:1)*F.parts.reduce((a,b)=>a+b,0);
+function renderFix(){const s=scores();
+  $('fixWho').innerHTML=G().order.map(id=>`<button data-pid="${id}" aria-pressed="${id===F.pid}">${esc(name(id))} (${s[id]})</button>`).join('');
+  $('fixExpr').textContent=F.parts.length?(F.neg?'− (':'')+F.parts.join(' + ')+(F.neg?')':''):'Slå in rätt poäng';
+  $('fixSum').textContent=fixVal();$('fixSum').classList.toggle('neg',fixVal()<0);
+  $('fixBack').disabled=!F.parts.length;}
+$('fixPads').innerHTML=VALUES.map(v=>`<button data-v="${v}">${v}</button>`).join('');
+$('fixOpen').onclick=()=>{F={pid:cur(),parts:[],neg:false};renderFix();$('fix').showModal()};
+$('fixWho').addEventListener('click',e=>{const b=e.target.closest('[data-pid]');if(!b)return;F.pid=b.dataset.pid;renderFix()});
+$('fixPads').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;F.parts.push(+b.dataset.v);renderFix()});
+$('fixSign').onclick=()=>{F.neg=!F.neg;renderFix()};
+$('fixBack').onclick=()=>{F.parts.pop();renderFix()};
+$('fixNo').onclick=()=>$('fix').close();
+$('fixYes').onclick=()=>{const v=fixVal(),old=scores()[F.pid];$('fix').close();if(v===old)return;
+  G().turns.push({pid:F.pid,shots:[],kind:'fix',set:v,total:v-old});save();renderGame()};
+
+/* ---------- dialog ---------- */
+let onYes=null;
+function ask(html,yes,fn){$('dlgText').innerHTML=html;$('dlgYes').textContent=yes;onYes=fn;$('dlg').showModal()}
+$('dlgNo').onclick=()=>$('dlg').close();
+$('dlgYes').onclick=()=>{$('dlg').close();const f=onYes;onYes=null;f&&f()};
+
+function render(){const inGame=!!S.game;$('setup').classList.toggle('hide',inGame);$('game').classList.toggle('hide',!inGame);
+  if(inGame)renderGame();else{renderSetup();$('status').textContent=''}}
+
+load();render();
+
+/* shared live state via Firebase Realtime Database */
+function applyRemote(r){if(JSON.stringify(r)===JSON.stringify(S))return;
+  S=Object.assign({players:[],sel:[],target:300,game:null},r);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}
+const dlgOpen=()=>$('dlg').open||$('fix').open;
+['dlg','fix'].forEach(d=>$(d).addEventListener('close',()=>{if(queued&&!dlgOpen()){const q=queued;queued=null;applyRemote(q)}}));
+try{
+  if(window.firebase&&FIREBASE_CONFIG.databaseURL&&!FIREBASE_CONFIG.databaseURL.includes('DITT')){
+    firebase.initializeApp(FIREBASE_CONFIG);
+    const ref=firebase.database().ref('ryskKagel/main');
+    let first=true;
+    ref.on('value',snap=>{
+      const d=snap.val();
+      if(!d||!d.state){if(first&&(S.players.length||S.game)){dbDoc=ref;save()}dbDoc=ref;first=false;return}
+      dbDoc=ref;first=false;
+      if(pending>0)return;
+      let r;try{r=JSON.parse(d.state)}catch(e){return}
+      if(dlgOpen()){queued=r;return}
+      applyRemote(r);
+    });
+  }
+}catch(e){}
+}
+</script>
+</body>
+</html>
