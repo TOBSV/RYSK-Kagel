@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rysk kägel – protokoll</title>
 <meta name="claude:search" content="Protokollapp för biljardspelet rysk kägel på hålbiljard. Lägg till spelare, välj ordning och slutpoäng, och för in varje serie med poängknappar, ångra poäng, minus fem och HADES. Visas på ett grönt biljardbord med käglorna uppställda i bakgrunden. Liknar en poängtavla eller ett scoreboard för biljard.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#6b3518">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rysk kägel">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -322,5 +329,6 @@ try{
 }catch(e){}
 }
 </script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
 </html>
