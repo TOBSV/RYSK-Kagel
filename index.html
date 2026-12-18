@@ -275,7 +275,7 @@ $('hades').onclick=()=>commit('hades');
 $('undo').onclick=()=>{const g=G(),t=g.turns[g.turns.length-1];if(!t)return;
   if(t.kind==='fix'){ask(`Ångra korrigeringen av ${esc(name(t.pid))} (${sgn(t.total)})?`,'Ångra',()=>{g.turns.pop();save();renderGame()});return}
   ask(`Ångra ${esc(name(t.pid))}s omgång (${sgn(t.total)})? Serien läggs tillbaka så att du kan rätta den.`,'Ångra',()=>{g.turns.pop();g.series=[...t.shots];save();renderGame()})};
-$('endGame').onclick=()=>ask('Avsluta partiet och gå tillbaka till spelarna?','Avsluta',()=>{S.game=null;save();render()});
+$('endGame').onclick=()=>ask('<b>Är du säker på att du vill avsluta partiet?</b><br>Alla poäng i partiet raderas för alla spelare och kan inte ångras.','Ja, avsluta',()=>{S.game=null;save();render()},true);
 
 /* ---------- correction ---------- */
 let F={pid:null,parts:[],neg:false};
@@ -297,7 +297,7 @@ $('fixYes').onclick=()=>{const v=fixVal(),old=scores()[F.pid];$('fix').close();i
 
 /* ---------- dialog ---------- */
 let onYes=null;
-function ask(html,yes,fn){$('dlgText').innerHTML=html;$('dlgYes').textContent=yes;onYes=fn;$('dlg').showModal()}
+function ask(html,yes,fn,danger){$('dlgText').innerHTML=html;$('dlgYes').textContent=yes;$('dlgNo').textContent=danger?'Nej, fortsätt spela':'Tillbaka';$('dlgYes').className=danger?'danger':'primary';onYes=fn;$('dlg').showModal();if(danger)$('dlgNo').focus()}
 $('dlgNo').onclick=()=>$('dlg').close();
 $('dlgYes').onclick=()=>{$('dlg').close();const f=onYes;onYes=null;f&&f()};
 
